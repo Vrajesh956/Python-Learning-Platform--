@@ -96,18 +96,7 @@ class Database:
             )
             """)
 
-            # Bookmarks (used by toggle_bookmark / get_user_bookmarks)
-            cursor.execute("""
-            CREATE TABLE IF NOT EXISTS bookmarks (
-                user_id INTEGER NOT NULL,
-                item_type TEXT NOT NULL,
-                item_id TEXT NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                PRIMARY KEY (user_id, item_type, item_id),
-                FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-            )
-            """)
-
+            # Bookmarks
             # App Settings Table (e.g. Gemini API Key)
             cursor.execute("""
             CREATE TABLE IF NOT EXISTS app_settings (
@@ -152,12 +141,12 @@ class Database:
 
 
     def _ensure_demo_user(self):
-        """Creates a default demo user account if no users exist and sets active session."""
+        """Creates a default demo user account if no users exist (without auto-login)."""
         with self.get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("SELECT COUNT(*) as cnt FROM users")
             if cursor.fetchone()["cnt"] == 0:
-                success, msg, user = self.register_user(
+                self.register_user(
                     name="Alex Mercer",
                     username="alex",
                     email="alex@pymaster.ai",
@@ -165,8 +154,6 @@ class Database:
                     dob="2000-01-01",
                     learning_level="Beginner"
                 )
-                if success and user:
-                    self.login_user("alex", "password123", remember_me=True)
 
 
     def register_user(self, name, username, email, password, dob="", learning_level="Beginner") -> tuple[bool, str, dict]:
@@ -214,9 +201,8 @@ class Database:
             if not verify_password(password, user_dict["password_hash"]):
                 return (False, "Invalid username/email or password.", None)
                 
-            # Update streak and last active date (commit so the fresh read below sees it)
+            # Update streak and last active date
             self._update_user_streak(conn, user_dict["id"])
-            conn.commit()
 
             if remember_me:
                 token = hash_password(f"{user_dict['id']}_{user_dict['username']}_{datetime.now()}")

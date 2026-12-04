@@ -1,22 +1,9 @@
-# Database files (user accounts, sessions & progress)
-database/*.db
-database/*.sqlite
-database/*.sqlite3
-*.db
-
-# Python bytecode & cache
 __pycache__/
 *.py[cod]
 *$py.class
-
-# Environment & IDE
-.env
 .venv/
-env/
 venv/
-.vscode/
-.idea/
-
-# OS junk
+database/*.db
+*.log
 .DS_Store
 Thumbs.db

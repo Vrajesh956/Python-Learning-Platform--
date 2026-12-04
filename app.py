@@ -49,7 +49,6 @@ class PyMasterApp(ctk.CTk):
         self.current_user = None
         self.selected_level = "Beginner"
         self.active_page_key = "splash"
-        self.active_page_kwargs = {}
 
         # Main Root Container
         self.container = ctk.CTkFrame(self, fg_color=Theme.DARK_BG)
@@ -69,7 +68,6 @@ class PyMasterApp(ctk.CTk):
 
     def show_page(self, page_key: str, **kwargs):
         self.active_page_key = page_key
-        self.active_page_kwargs = dict(kwargs)  # remembered so a theme change can re-open the same page
 
         # Clear container
         for child in self.container.winfo_children():
@@ -153,13 +151,13 @@ class PyMasterApp(ctk.CTk):
         view.pack(fill="both", expand=True)
 
     def check_session_and_route(self):
-        """Checks for remembered session token in SQLite."""
+        """Checks for remembered session token in SQLite; otherwise routes to login."""
         session_user = self.db.get_remembered_session()
         if session_user:
             self.current_user = session_user
             self.show_page("dashboard")
         else:
-            self.show_page("welcome")
+            self.show_page("login")
 
     def on_login_success(self, user_dict):
         self.current_user = user_dict
@@ -197,7 +195,7 @@ class PyMasterApp(ctk.CTk):
         Theme.set_theme(theme_choice)
         # Refresh current active page to apply colors across all widgets
         if hasattr(self, "active_page_key"):
-            self.show_page(self.active_page_key, **getattr(self, "active_page_kwargs", {}))
+            self.show_page(self.active_page_key)
 
     def show_toast(self, message: str):
         if self.toast_frame:
@@ -206,24 +204,14 @@ class PyMasterApp(ctk.CTk):
             except Exception:
                 pass
 
-        toast = ctk.CTkFrame(self, fg_color=Theme.PRIMARY, corner_radius=20)
-        toast.place(relx=0.5, rely=0.08, anchor="center")
-        self.toast_frame = toast
+        self.toast_frame = ctk.CTkFrame(self, fg_color=Theme.PRIMARY, corner_radius=20)
+        self.toast_frame.place(relx=0.5, rely=0.08, anchor="center")
 
-        lbl = ctk.CTkLabel(toast, text=message, font=Theme.subtitle_font(), text_color="#FFFFFF")
-        lbl.pack(padx=18, pady=8)
+        lbl = ctk.CTkLabel(self.toast_frame, text=message, font=Theme.subtitle_font(), text_color="#FFFFFF")
+        lbl.pack()
 
-        def _hide():
-            # Only remove THIS toast; a newer toast must not be hidden by an older timer.
-            try:
-                toast.destroy()
-            except Exception:
-                pass
-            if self.toast_frame is toast:
-                self.toast_frame = None
-
-        # Hide toast after 3.5 seconds
-        self.after(3500, _hide)
+        # Hide toast after 3 seconds
+        self.after(3500, lambda: self.toast_frame.destroy() if self.toast_frame else None)
 
 if __name__ == "__main__":
     app = PyMasterApp()
